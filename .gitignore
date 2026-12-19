@@ -1,0 +1,16 @@
+# Xcode generated
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+build/
+*.ipa
+*.xcarchive
+*.dSYM.zip
+*.dSYM
+
+# macOS
+.DS_Store
+
+# User-specific
+*.xcuserstate
+xcuserdata/
