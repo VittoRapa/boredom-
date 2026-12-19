@@ -231,12 +231,15 @@ enum SudokuGenerator {
                 let tail = cells.randomElement() ?? start
                 let r = tail / n
                 let c = tail % n
-                let nbs = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]
-                    .filter { $0.0 >= 0 && $0.0 < n && $0.1 >= 0 && $0.1 < n }
-                    .map { $0.0 * n + $0.1 }
-                    .filter { assigned[$0] == -1 && !vals.contains(solution[$0]) }
-                    .shuffled()
-                guard let pick = nbs.first else { break }
+                let candidates: [(Int, Int)] = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]
+                var nbs: [Int] = []
+                for (nr, nc) in candidates where nr >= 0 && nr < n && nc >= 0 && nc < n {
+                    let nextIdx = nr * n + nc
+                    if assigned[nextIdx] == -1 && !vals.contains(solution[nextIdx]) {
+                        nbs.append(nextIdx)
+                    }
+                }
+                guard let pick = nbs.randomElement() else { break }
                 assigned[pick] = cid
                 cells.append(pick)
                 vals.insert(solution[pick])
