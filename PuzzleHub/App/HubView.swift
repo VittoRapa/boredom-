@@ -4,7 +4,6 @@ struct HubView: View {
     @EnvironmentObject private var stats: StatsStore
     @EnvironmentObject private var theme: ThemeStore
     @State private var selectedCategory: GameCategory = .all
-    @State private var showRoadmap = false
     @State private var showSettings = false
     @State private var path: [PlayableGameID] = []
 
@@ -13,13 +12,6 @@ struct HubView: View {
             return GameRegistry.playable
         }
         return GameRegistry.playable.filter { $0.category == selectedCategory }
-    }
-
-    private var filteredRoadmap: [RoadmapGame] {
-        if selectedCategory == .all {
-            return GameRegistry.roadmap
-        }
-        return GameRegistry.roadmap.filter { $0.category == selectedCategory }
     }
 
     var body: some View {
@@ -32,28 +24,17 @@ struct HubView: View {
                         header
                         categoryBar
 
-                        if filteredGames.isEmpty {
-                            BrutalistStatusBox(
-                                kind: .warning,
-                                badge: "SEZIONE // \(selectedCategory.rawValue)",
-                                title: "IN ARRIVO IN QUESTA CATEGORIA",
-                                subtitle: "Apri la lista [IN ARRIVO] qui sotto per vedere i titoli previsti."
-                            )
-                        } else {
-                            VStack(spacing: 12) {
-                                ForEach(filteredGames) { game in
-                                    Button {
-                                        Haptics.light()
-                                        path.append(game.id)
-                                    } label: {
-                                        GameCardView(info: game, wins: stats.winCount(for: game.id))
-                                    }
-                                    .buttonStyle(.plain)
+                        VStack(spacing: 11) {
+                            ForEach(filteredGames) { game in
+                                Button {
+                                    Haptics.light()
+                                    path.append(game.id)
+                                } label: {
+                                    GameCardView(info: game, wins: stats.winCount(for: game.id))
                                 }
+                                .buttonStyle(.plain)
                             }
                         }
-
-                        roadmapSection
 
                         footerOfflineBadge
                     }
@@ -119,7 +100,7 @@ struct HubView: View {
             BrutalistStatStrip(items: [
                 ("GIOCHI", "\(GameRegistry.playable.count)"),
                 ("VITTORIE", "\(stats.totalWins)"),
-                ("ROADMAP", "\(GameRegistry.roadmap.count)")
+                ("OFFLINE", "100%")
             ])
         }
     }
@@ -161,74 +142,14 @@ struct HubView: View {
         }
     }
 
-    private var roadmapSection: some View {
-        let p = theme.palette
-        return VStack(alignment: .leading, spacing: 8) {
-            Button {
-                Haptics.selection()
-                if theme.minimalMotion {
-                    showRoadmap.toggle()
-                } else {
-                    withAnimation(.easeOut(duration: 0.12)) {
-                        showRoadmap.toggle()
-                    }
-                }
-            } label: {
-                HStack {
-                    Text(showRoadmap ? "▼ IN ARRIVO (\(filteredRoadmap.count))" : "▶ IN ARRIVO (\(filteredRoadmap.count))")
-                        .font(BrutalistFont.mono(11, weight: .bold))
-                        .foregroundColor(p.ink)
-                    Spacer()
-                    Text(showRoadmap ? "CHIUDI" : "MOSTRA")
-                        .font(BrutalistFont.mono(10, weight: .bold))
-                        .foregroundColor(p.muted)
-                }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 42)
-                .brutalistBox(fill: p.paperAlt, border: p.ink, lineWidth: 1.5)
-            }
-            .buttonStyle(.plain)
-
-            if showRoadmap || filteredGames.isEmpty {
-                VStack(spacing: 6) {
-                    ForEach(filteredRoadmap) { item in
-                        HStack(alignment: .top, spacing: 10) {
-                            Text(String(item.category.rawValue.prefix(3)))
-                                .font(BrutalistFont.mono(9, weight: .bold))
-                                .foregroundColor(theme.onInkColor)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 3)
-                                .background(p.muted)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.title)
-                                    .font(BrutalistFont.mono(12, weight: .bold))
-                                    .foregroundColor(p.ink)
-                                Text(item.detail)
-                                    .font(BrutalistFont.mono(10, weight: .regular))
-                                    .foregroundColor(p.muted)
-                            }
-                            Spacer()
-                            Text("PRESTO")
-                                .font(BrutalistFont.mono(9, weight: .bold))
-                                .foregroundColor(p.muted)
-                        }
-                        .padding(10)
-                        .brutalistBox(fill: p.surface.opacity(0.9), border: p.muted, lineWidth: 1)
-                    }
-                }
-            }
-        }
-        .padding(.top, 4)
-    }
-
     private var footerOfflineBadge: some View {
         let p = theme.palette
         return HStack {
-            Text("OFFLINE // LOCALE")
+            Text("OFFLINE // \(GameRegistry.playable.count)/\(GameRegistry.playable.count) ATTIVI")
                 .font(BrutalistFont.mono(10, weight: .bold))
                 .foregroundColor(p.success)
             Spacer()
-            Text("boredom// v1.0 · \(p.name)")
+            Text("boredom// v1.1 · \(p.name)")
                 .font(BrutalistFont.mono(10, weight: .bold))
                 .foregroundColor(p.muted)
         }
@@ -241,16 +162,25 @@ struct HubView: View {
     @ViewBuilder
     private func destinationView(for gameID: PlayableGameID) -> some View {
         switch gameID {
-        case .parita:
-            ParitaGameView()
-        case .lightsOut:
-            LightsOutGameView()
-        case .rushHour:
-            RushHourGameView()
-        case .minesweeper:
-            MinesweeperGameView()
-        case .chess:
-            ChessGameView()
+        case .parita: ParitaGameView()
+        case .lightsOut: LightsOutGameView()
+        case .sudoku: SudokuGameView()
+        case .nonogram: NonogramGameView()
+        case .game2048: Game2048GameView()
+        case .sokoban: SokobanGameView()
+        case .rushHour: RushHourGameView()
+        case .flowFree: FlowFreeGameView()
+        case .pipes: PipesGameView()
+        case .mastermind: MastermindGameView()
+        case .knights: KnightsKnavesGameView()
+        case .minesweeper: MinesweeperGameView()
+        case .futoshiki: FutoshikiGameView()
+        case .kakuro: KakuroGameView()
+        case .hashi: HashiGameView()
+        case .circuits: CircuitsGameView()
+        case .gameOfLife: GameOfLifeGameView()
+        case .lightbot: LightbotGameView()
+        case .chess: ChessGameView()
         }
     }
 }
@@ -264,9 +194,9 @@ private struct GameCardView: View {
         let p = theme.palette
         HStack(alignment: .top, spacing: 12) {
             GameGlyphView(gameID: info.id)
-                .frame(width: 56, height: 56)
+                .frame(width: 52, height: 52)
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(info.code)
                         .font(BrutalistFont.mono(10, weight: .bold))
@@ -286,8 +216,8 @@ private struct GameCardView: View {
                 }
 
                 Text(info.title)
-                    .font(BrutalistFont.display(18, weight: .black))
-                    .tracking(-0.4)
+                    .font(BrutalistFont.display(17, weight: .black))
+                    .tracking(-0.3)
                     .foregroundColor(p.ink)
 
                 Text(info.subtitle)
@@ -296,7 +226,7 @@ private struct GameCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
 
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     ForEach(info.tags, id: \.self) { tag in
                         Text(tag)
                             .font(BrutalistFont.mono(9, weight: .bold))
@@ -307,14 +237,14 @@ private struct GameCardView: View {
                             .overlay(Rectangle().strokeBorder(p.ink, lineWidth: 1))
                     }
                     Spacer()
-                    Text("GIOCA →")
-                        .font(BrutalistFont.mono(11, weight: .bold))
+                    Text("→")
+                        .font(BrutalistFont.mono(13, weight: .black))
                         .foregroundColor(theme.accentColor)
                 }
                 .padding(.top, 2)
             }
         }
-        .padding(12)
+        .padding(11)
         .brutalistBox(fill: p.surface, border: p.ink, lineWidth: 2)
         .brutalistCardShadow(color: p.ink, offset: 3)
     }
@@ -334,64 +264,135 @@ private struct GameGlyphView: View {
             Rectangle().fill(baseDark)
             switch gameID {
             case .parita:
-                HStack(spacing: 4) {
-                    Circle().fill(lightTile).frame(width: 20, height: 20)
-                    Rectangle().fill(accent).frame(width: 14, height: 26)
+                HStack(spacing: 3) {
+                    Circle().fill(lightTile).frame(width: 18, height: 18)
+                    Rectangle().fill(accent).frame(width: 12, height: 24)
                 }
             case .lightsOut:
-                VStack(spacing: 3) {
-                    HStack(spacing: 3) {
-                        glyphCell(true, accent: accent, lightTile: lightTile)
-                        glyphCell(false, accent: accent, lightTile: lightTile)
-                        glyphCell(true, accent: accent, lightTile: lightTile)
-                    }
-                    HStack(spacing: 3) {
-                        glyphCell(false, accent: accent, lightTile: lightTile)
-                        glyphCell(true, accent: accent, lightTile: lightTile)
-                        glyphCell(false, accent: accent, lightTile: lightTile)
-                    }
-                    HStack(spacing: 3) {
-                        glyphCell(true, accent: accent, lightTile: lightTile)
-                        glyphCell(false, accent: accent, lightTile: lightTile)
-                        glyphCell(false, accent: accent, lightTile: lightTile)
-                    }
+                VStack(spacing: 2) {
+                    HStack(spacing: 2) { cell(true, accent, lightTile); cell(false, accent, lightTile); cell(true, accent, lightTile) }
+                    HStack(spacing: 2) { cell(false, accent, lightTile); cell(true, accent, lightTile); cell(false, accent, lightTile) }
+                    HStack(spacing: 2) { cell(true, accent, lightTile); cell(false, accent, lightTile); cell(false, accent, lightTile) }
+                }
+            case .sudoku:
+                Text("9")
+                    .font(BrutalistFont.mono(22, weight: .black))
+                    .foregroundColor(lightTile)
+                    .overlay(Rectangle().strokeBorder(accent, lineWidth: 2).frame(width: 34, height: 34))
+            case .nonogram:
+                VStack(spacing: 2) {
+                    HStack(spacing: 2) { cell(false, lightTile, lightTile); cell(true, accent, lightTile); cell(false, lightTile, lightTile) }
+                    HStack(spacing: 2) { cell(true, lightTile, lightTile); cell(true, lightTile, lightTile); cell(true, lightTile, lightTile) }
+                    HStack(spacing: 2) { cell(false, lightTile, lightTile); cell(true, lightTile, lightTile); cell(false, lightTile, lightTile) }
+                }
+            case .game2048:
+                Text("20\n48")
+                    .font(BrutalistFont.mono(13, weight: .black))
+                    .foregroundColor(lightTile)
+                    .multilineTextAlignment(.center)
+                    .overlay(Rectangle().fill(accent).frame(width: 10, height: 4).offset(x: 10, y: 12))
+            case .sokoban:
+                ZStack {
+                    Rectangle().stroke(lightTile, lineWidth: 2).frame(width: 32, height: 32)
+                    Rectangle().fill(accent).frame(width: 14, height: 14).offset(x: -5, y: 5)
+                    Circle().fill(lightTile).frame(width: 10, height: 10).offset(x: 7, y: -7)
                 }
             case .rushHour:
-                VStack(alignment: .leading, spacing: 4) {
-                    Rectangle().fill(lightTile.opacity(0.65)).frame(width: 30, height: 10)
-                    HStack(spacing: 3) {
-                        Rectangle().fill(accent).frame(width: 28, height: 11)
-                        Rectangle().fill(lightTile).frame(width: 8, height: 11)
+                VStack(alignment: .leading, spacing: 3) {
+                    Rectangle().fill(lightTile.opacity(0.6)).frame(width: 26, height: 8)
+                    HStack(spacing: 2) {
+                        Rectangle().fill(accent).frame(width: 24, height: 10)
+                        Rectangle().fill(lightTile).frame(width: 6, height: 10)
                     }
-                    Rectangle().fill(lightTile).frame(width: 11, height: 10).padding(.leading, 22)
+                    Rectangle().fill(lightTile).frame(width: 10, height: 8).padding(.leading, 20)
                 }
+            case .flowFree:
+                ZStack {
+                    Path { path in
+                        path.move(to: CGPoint(x: 10, y: 12))
+                        path.addLine(to: CGPoint(x: 34, y: 12))
+                        path.addLine(to: CGPoint(x: 34, y: 38))
+                    }.stroke(accent, lineWidth: 5)
+                    Circle().fill(lightTile).frame(width: 10, height: 10).position(x: 14, y: 36)
+                    Circle().fill(accent).frame(width: 10, height: 10).position(x: 34, y: 38)
+                }
+            case .pipes:
+                ZStack {
+                    Rectangle().fill(accent).frame(width: 8, height: 36)
+                    Rectangle().fill(lightTile).frame(width: 36, height: 8)
+                    Circle().fill(lightTile).frame(width: 12, height: 12).overlay(Circle().strokeBorder(accent, lineWidth: 2))
+                }
+            case .mastermind:
+                HStack(spacing: 3) {
+                    Circle().fill(accent).frame(width: 10, height: 10)
+                    Circle().fill(lightTile).frame(width: 10, height: 10)
+                    Circle().strokeBorder(accent, lineWidth: 2).frame(width: 10, height: 10)
+                }
+            case .knights:
+                Text("SAT")
+                    .font(BrutalistFont.mono(13, weight: .black))
+                    .foregroundColor(lightTile)
+                    .padding(4)
+                    .overlay(Rectangle().strokeBorder(accent, lineWidth: 2))
             case .minesweeper:
                 ZStack {
-                    Rectangle().stroke(lightTile, lineWidth: 2).frame(width: 34, height: 34)
-                    Circle().fill(accent).frame(width: 16, height: 16)
-                    Rectangle().fill(lightTile).frame(width: 24, height: 2.5)
-                    Rectangle().fill(lightTile).frame(width: 2.5, height: 24)
+                    Rectangle().stroke(lightTile, lineWidth: 2).frame(width: 32, height: 32)
+                    Circle().fill(accent).frame(width: 14, height: 14)
+                    Rectangle().fill(lightTile).frame(width: 22, height: 2.5)
+                    Rectangle().fill(lightTile).frame(width: 2.5, height: 22)
                 }
+            case .futoshiki:
+                Text("1<4")
+                    .font(BrutalistFont.mono(13, weight: .black))
+                    .foregroundColor(accent)
+            case .kakuro:
+                ZStack {
+                    Rectangle().stroke(lightTile, lineWidth: 2).frame(width: 32, height: 32)
+                    Path { path in path.move(to: CGPoint(x: 10, y: 10)); path.addLine(to: CGPoint(x: 42, y: 42)) }
+                        .stroke(accent, lineWidth: 2)
+                }
+            case .hashi:
+                ZStack {
+                    Rectangle().fill(accent).frame(width: 26, height: 4)
+                    Circle().fill(lightTile).frame(width: 12, height: 12).offset(x: -13)
+                    Circle().fill(lightTile).frame(width: 12, height: 12).offset(x: 13)
+                }
+            case .circuits:
+                Text("&|!")
+                    .font(BrutalistFont.mono(15, weight: .black))
+                    .foregroundColor(accent)
+            case .gameOfLife:
+                VStack(spacing: 2) {
+                    HStack(spacing: 2) { cell(false, lightTile, lightTile); cell(true, accent, lightTile); cell(false, lightTile, lightTile) }
+                    HStack(spacing: 2) { cell(false, lightTile, lightTile); cell(true, accent, lightTile); cell(false, lightTile, lightTile) }
+                    HStack(spacing: 2) { cell(false, lightTile, lightTile); cell(true, accent, lightTile); cell(false, lightTile, lightTile) }
+                }
+            case .lightbot:
+                Text("▶P1")
+                    .font(BrutalistFont.mono(13, weight: .black))
+                    .foregroundColor(lightTile)
+                    .padding(3)
+                    .background(accent.opacity(0.35))
             case .chess:
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
-                        Rectangle().fill(p.boardLight).frame(width: 18, height: 18)
-                        Rectangle().fill(accent).frame(width: 18, height: 18)
+                        Rectangle().fill(p.boardLight).frame(width: 16, height: 16)
+                        Rectangle().fill(accent).frame(width: 16, height: 16)
                     }
                     HStack(spacing: 0) {
-                        Rectangle().fill(p.boardDark).frame(width: 18, height: 18)
-                        Rectangle().fill(p.boardLight).frame(width: 18, height: 18)
+                        Rectangle().fill(p.boardDark).frame(width: 16, height: 16)
+                        Rectangle().fill(p.boardLight).frame(width: 16, height: 16)
                     }
                 }
-                .overlay(Text("♞").font(.system(size: 26)).foregroundColor(Color(red: 17 / 255, green: 17 / 255, blue: 17 / 255)))
+                .overlay(Text("♞").font(.system(size: 24)).foregroundColor(Color(red: 17 / 255, green: 17 / 255, blue: 17 / 255)))
             }
         }
         .overlay(Rectangle().strokeBorder(p.ink, lineWidth: 2))
     }
 
-    private func glyphCell(_ on: Bool, accent: Color, lightTile: Color) -> some View {
+    private func cell(_ on: Bool, _ onColor: Color, _ lightTile: Color) -> some View {
         Rectangle()
-            .fill(on ? accent : lightTile.opacity(0.28))
-            .frame(width: 11, height: 11)
+            .fill(on ? onColor : lightTile.opacity(0.24))
+            .frame(width: 10, height: 10)
     }
 }
